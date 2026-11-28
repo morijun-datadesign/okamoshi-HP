@@ -20,13 +20,23 @@ export interface PersonNameFields {
   parentKanaFirstName?: string;
 }
 
-export type SchoolValidationCode = "empty" | "matches_person_name";
+export type SchoolValidationCode =
+  | "empty"
+  | "matches_person_name"
+  | "incomplete_school_name"
+  | "missing_school_keyword";
 
 export interface SchoolValidationResult {
   valid: boolean;
   code?: SchoolValidationCode;
   message?: string;
+  normalized?: string;
 }
+
+const FORMAL_SCHOOL_SUFFIX_RE =
+  /(?:中学校|小学校|学園|義務教育学校|中等教育学校|特別支援学校|支援学校|高等学校|高校)$/;
+const SCHOOL_KEYWORD_RE =
+  /[中小校高附]|学園|義務|教育|支援|学院|学舎|スクール|school|academy|elem|junior|high/i;
 
 /**
  * NFKC正規化および全角・半角空白除去を行う
@@ -44,69 +54,122 @@ export const toKatakana = (raw: string): string =>
   String(raw || "").replace(/[\u3041-\u3096]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) + 0x60));
 
 /**
- * 生徒・保護者の「姓」「名」「フルネーム」「セイ」「メイ」「フルフリガナ」の比較用セットを構築する
+ * ガード②：先頭に1文字以上の校名がある場合のみ末尾「中学生」「小学生」を「中学校」「小学校」へ自動正規化する
+ * （「中学生」「小学生」単独入力は書き換えず後続バリデーションでブロック）
  */
-export const collectPersonNameTokens = (names: PersonNameFields): Set<string> => {
-  const tokens = new Set<string>();
+export const normalizeSchoolName = (raw: string): string => {
+  const trimmed = String(raw || "").trim();
+  if (!trimmed) return "";
+  const compact = normalizeCompact(trimmed);
+  if (compact === "中学生" || compact === "小学生") {
+    return trimmed;
+  }
+  return trimmed.replace(/中学生$/, "中学校").replace(/小学生$/, "小学校");
+};
 
-  const register = (raw?: string): void => {
+export interface PersonNameSets {
+  exactTokens: Set<string>;
+  fullNameTokens: Set<string>;
+  firstNameTokens: Set<string>;
+}
+
+/**
+ * 生徒・保護者の「完全一致トークン」「フルネーム（3文字以上）」「名（2文字以上）」を構築する
+ */
+export const collectPersonNameSets = (names: PersonNameFields): PersonNameSets => {
+  const exactTokens = new Set<string>();
+  const fullNameTokens = new Set<string>();
+  const firstNameTokens = new Set<string>();
+
+  const addToSet = (set: Set<string>, raw?: string, minLen = 1): void => {
+    const compact = normalizeCompact(raw || "");
+    if (!compact || compact.length < minLen) return;
+    set.add(compact);
+    set.add(toKatakana(compact));
+  };
+
+  const registerExact = (raw?: string): void => {
     const val = String(raw || "").trim();
     if (!val) return;
-    const compact = normalizeCompact(val);
-    if (compact) {
-      tokens.add(compact);
-      tokens.add(toKatakana(compact));
-    }
+    addToSet(exactTokens, val, 1);
     const parts = val.split(/[\s\u3000]+/).filter(Boolean);
     for (const part of parts) {
-      const pCompact = normalizeCompact(part);
-      if (pCompact) {
-        tokens.add(pCompact);
-        tokens.add(toKatakana(pCompact));
-      }
+      addToSet(exactTokens, part, 1);
     }
   };
 
-  register(names.studentName);
-  register(names.studentLastName);
-  register(names.studentFirstName);
+  const registerFullNameAndFirst = (fullRaw?: string, lastRaw?: string, firstRaw?: string): void => {
+    const hasSplit = Boolean(String(lastRaw || "").trim() && String(firstRaw || "").trim());
+    if (hasSplit) {
+      addToSet(fullNameTokens, `${lastRaw || ""}${firstRaw || ""}`, 3);
+    }
+    const fullStr = String(fullRaw || "").trim();
+    if (fullStr) {
+      const parts = fullStr.split(/[\s\u3000]+/).filter(Boolean);
+      if (parts.length >= 2 || !String(lastRaw || "").trim() || !String(firstRaw || "").trim()) {
+        addToSet(fullNameTokens, fullStr, 3);
+      }
+      if (parts.length >= 2) {
+        addToSet(firstNameTokens, parts.slice(1).join(""), 2);
+      }
+    }
+    if (String(firstRaw || "").trim()) {
+      addToSet(firstNameTokens, firstRaw, 2);
+    }
+  };
+
+  registerExact(names.studentName);
+  registerExact(names.studentLastName);
+  registerExact(names.studentFirstName);
   if (names.studentLastName || names.studentFirstName) {
-    register(`${names.studentLastName || ""}${names.studentFirstName || ""}`);
+    registerExact(`${names.studentLastName || ""}${names.studentFirstName || ""}`);
   }
+  registerFullNameAndFirst(names.studentName, names.studentLastName, names.studentFirstName);
 
-  register(names.studentKana);
-  register(names.studentKanaLastName);
-  register(names.studentKanaFirstName);
+  registerExact(names.studentKana);
+  registerExact(names.studentKanaLastName);
+  registerExact(names.studentKanaFirstName);
   if (names.studentKanaLastName || names.studentKanaFirstName) {
-    register(`${names.studentKanaLastName || ""}${names.studentKanaFirstName || ""}`);
+    registerExact(`${names.studentKanaLastName || ""}${names.studentKanaFirstName || ""}`);
   }
+  registerFullNameAndFirst(names.studentKana, names.studentKanaLastName, names.studentKanaFirstName);
 
-  register(names.parentName);
-  register(names.parentLastName);
-  register(names.parentFirstName);
+  registerExact(names.parentName);
+  registerExact(names.parentLastName);
+  registerExact(names.parentFirstName);
   if (names.parentLastName || names.parentFirstName) {
-    register(`${names.parentLastName || ""}${names.parentFirstName || ""}`);
+    registerExact(`${names.parentLastName || ""}${names.parentFirstName || ""}`);
   }
+  registerFullNameAndFirst(names.parentName, names.parentLastName, names.parentFirstName);
 
-  register(names.parentKana);
-  register(names.parentKanaLastName);
-  register(names.parentKanaFirstName);
+  registerExact(names.parentKana);
+  registerExact(names.parentKanaLastName);
+  registerExact(names.parentKanaFirstName);
   if (names.parentKanaLastName || names.parentKanaFirstName) {
-    register(`${names.parentKanaLastName || ""}${names.parentKanaFirstName || ""}`);
+    registerExact(`${names.parentKanaLastName || ""}${names.parentKanaFirstName || ""}`);
   }
+  registerFullNameAndFirst(names.parentKana, names.parentKanaLastName, names.parentKanaFirstName);
 
-  return tokens;
+  return { exactTokens, fullNameTokens, firstNameTokens };
 };
 
 /**
- * 在籍小中学校名のバリデーション（空欄および生徒・保護者の氏名・フリガナ一致のみブロック、略称・候補外などの自由入力は許容）
+ * 生徒・保護者の「姓」「名」「フルネーム」「セイ」「メイ」「フルフリガナ」の比較用セットを構築する
+ */
+export const collectPersonNameTokens = (names: PersonNameFields): Set<string> =>
+  collectPersonNameSets(names).exactTokens;
+
+/**
+ * 在籍小中学校名の3重バリデーション（ADR-021）
+ * 1. 氏名完全一致・フルネーム3文字以上部分一致・正式語尾以外の名(2文字以上)含有ブロック
+ * 2. 先頭校名あり末尾「中学生」「小学生」→「中学校」「小学校」自動正規化＆単独語ブロック
+ * 3. 学校関連キーワードを含まない2〜5文字ブロック
  */
 export const validateSchoolName = (
   schoolNameRaw: string,
   names: PersonNameFields = {}
 ): SchoolValidationResult => {
-  const compact = normalizeCompact(schoolNameRaw);
-  if (!compact) {
+  if (!normalizeCompact(schoolNameRaw)) {
     return {
       valid: false,
       code: "empty",
@@ -114,8 +177,33 @@ export const validateSchoolName = (
     };
   }
 
-  const personTokens = collectPersonNameTokens(names);
-  if (personTokens.has(compact) || personTokens.has(toKatakana(compact))) {
+  const normalized = normalizeSchoolName(schoolNameRaw);
+  const compact = normalizeCompact(normalized);
+  const compactKana = toKatakana(compact);
+
+  // ガード①：氏名完全一致 ＋ フルネーム3文字以上部分一致 ＋ 名(2文字以上)含有
+  const { exactTokens, fullNameTokens, firstNameTokens } = collectPersonNameSets(names);
+  const isExactMatch = exactTokens.has(compact) || exactTokens.has(compactKana);
+  let isFullNamePartialMatch = false;
+  if (!isExactMatch && compact.length >= 3) {
+    for (const fn of fullNameTokens) {
+      if (fn.includes(compact) || fn.includes(compactKana)) {
+        isFullNamePartialMatch = true;
+        break;
+      }
+    }
+  }
+  let hasFirstNameMatch = false;
+  if (!isExactMatch && !isFullNamePartialMatch && !FORMAL_SCHOOL_SUFFIX_RE.test(compact)) {
+    for (const first of firstNameTokens) {
+      if (compact.includes(first) || compactKana.includes(first)) {
+        hasFirstNameMatch = true;
+        break;
+      }
+    }
+  }
+
+  if (isExactMatch || isFullNamePartialMatch || hasFirstNameMatch) {
     return {
       valid: false,
       code: "matches_person_name",
@@ -123,7 +211,25 @@ export const validateSchoolName = (
     };
   }
 
-  return { valid: true };
+  // ガード②：単独の「中学生」「小学生」は学校名未入力としてブロック
+  if (compact === "中学生" || compact === "小学生") {
+    return {
+      valid: false,
+      code: "incomplete_school_name",
+      message: "学校名が入力されていません。「〇〇中学校」「〇〇小学校」のように学校名をご入力ください。",
+    };
+  }
+
+  // ガード③：学校関連キーワードを1文字も含まない2〜5文字をブロック
+  if (compact.length >= 2 && compact.length <= 5 && !SCHOOL_KEYWORD_RE.test(compact)) {
+    return {
+      valid: false,
+      code: "missing_school_keyword",
+      message: "学校名（「〇〇中学校」「〇〇小学校」「〇〇学園」など）を正しくご入力ください。",
+    };
+  }
+
+  return { valid: true, normalized };
 };
 
 /**

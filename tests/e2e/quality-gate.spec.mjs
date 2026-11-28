@@ -797,16 +797,33 @@ test(
     await expect(schoolInput).toHaveAttribute('data-bwignore', 'true');
     await expect(schoolInput).toHaveAttribute('data-form-type', 'other');
 
-    // 保護者名と一致する文字列でブロックされること
+    // 保護者名と一致する文字列およびフルネーム部分一致文字列でブロックされること
     await schoolInput.fill('花子');
     await submitBtn.click();
     await expect(page.locator('#formErrorMessage')).toBeVisible();
     await expect(page.locator('#formErrorMessageText')).toContainText('在籍校欄にお名前が入力されています。在籍されている小・中学校名をご入力ください。');
     await expect(page.locator('#currentSchoolError')).toBeVisible();
 
-    // 学校キーワードを含まない略称・自由入力（「操山」）はエラーにならず許容され、
-    // その後オートフィル誤爆が起きた際も直前の自由入力「操山」へ自動復元されること
+    // 学校キーワード欠落（2〜5文字：「操山」）および単独語（「中学生」）がブロックされること
     await schoolInput.fill('操山');
+    await schoolInput.blur();
+    await expect(page.locator('#currentSchoolError')).toBeVisible();
+    await expect(page.locator('#currentSchoolError')).toContainText('学校名（「〇〇中学校」「〇〇小学校」「〇〇学園」など）を正しくご入力ください。');
+
+    await schoolInput.fill('中学生');
+    await schoolInput.blur();
+    await expect(page.locator('#currentSchoolError')).toBeVisible();
+    await expect(page.locator('#currentSchoolError')).toContainText('学校名が入力されていません');
+
+    // 先頭校名ありの末尾「中学生」は blur 時に無言で「中学校」へ自動正規化され、エラーが出ないこと
+    await schoolInput.fill('京山中学生');
+    await schoolInput.blur();
+    await expect(schoolInput, 'blur時に末尾「中学生」が「中学校」へ無言自動正規化されること').toHaveValue('京山中学校');
+    await expect(page.locator('#currentSchoolError')).toBeHidden();
+
+    // 学校キーワードを含む略称（「操山中」）はエラーにならず許容され、
+    // その後オートフィル誤爆（保護者名・フルネーム部分一致）が起きた際も直前の有効入力「操山中」へ自動復元されること
+    await schoolInput.fill('操山中');
     await schoolInput.blur();
     await expect(page.locator('#currentSchoolError')).toBeHidden();
     await page.evaluate(() => {
@@ -817,7 +834,17 @@ test(
         p.dispatchEvent(new Event('change', { bubbles: true }));
       }
     });
-    await expect(schoolInput, 'オートフィル誤爆時は直前の有効な自由入力（略称）へ自動復元されること').toHaveValue('操山');
+    await expect(schoolInput, 'オートフィル誤爆時は直前の有効な略称（「操山中」）へ自動復元されること').toHaveValue('操山中');
+
+    await page.evaluate(() => {
+      const s = document.getElementById('currentSchool');
+      const p = document.getElementById('parentFirstName');
+      if (s && p) {
+        s.value = '田花子';
+        p.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    });
+    await expect(schoolInput, 'フルネーム部分一致のオートフィル誤爆時も「操山中」へ自動復元されること').toHaveValue('操山中');
 
     // テスト送信用の正式学校名に戻す
     await schoolInput.fill('岡山市立操南中学校');

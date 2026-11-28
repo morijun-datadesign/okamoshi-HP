@@ -1013,7 +1013,7 @@ test('create-checkout-session.ts ＆ stripe-webhook.ts: 短縮名メタデータ
   }
 });
 
-test('form-guards.ts & create-checkout-session.ts: 在籍校名オートフィル誤爆防止・人名一致ブロック・自由入力許容検証', async () => {
+test('form-guards.ts & create-checkout-session.ts: 在籍校名オートフィル誤爆防止・3重ガード・語尾自動正規化検証 (ADR-021)', async () => {
   const guardsMod = await bundleAndImportTs('functions/_shared/form-guards.ts', tmpDir, 'form_guards');
   const checkoutMod = await bundleAndImportTs('functions/api/create-checkout-session.ts', tmpDir, 'checkout_school_guard');
 
@@ -1048,13 +1048,65 @@ test('form-guards.ts & create-checkout-session.ts: 在籍校名オートフィ�
     assert.equal(res.message, '在籍校欄にお名前が入力されています。在籍されている小・中学校名をご入力ください。');
   }
 
-  // 2. 学校キーワードを含まない略称・候補外の自由入力も、氏名に一致しない限りすべて許可されること
-  for (const freeInput of ['操山', 'さくらフリースクール', '海外インターナショナル', '新設テスト', 'Sannomiya']) {
-    const res = guardsMod.validateSchoolName(freeInput, { studentName: '佐藤 健', parentName: '佐藤 陽子' });
-    assert.equal(res.valid, true, `${freeInput} は自由入力として許可されること`);
+  // 1-b. ガード①強化：実例897行目（フルネーム部分文字列・名2文字以上含有ブロック、姓単独誤爆回避）
+  const nakayamaNames = {
+    studentName: '中山 絢菜',
+    parentName: '中山 裕貴',
+    parentKana: 'ナカヤマ ユウキ',
+  };
+  for (const partialName of ['山裕貴', '山絢菜', '裕貴', '絢菜', 'ヤマユウキ', 'やまゆうき']) {
+    const res = guardsMod.validateSchoolName(partialName, nakayamaNames);
+    assert.equal(res.valid, false, `部分氏名 ${partialName} は matches_person_name でブロックされること`);
+    assert.equal(res.code, 'matches_person_name');
+  }
+  assert.equal(
+    guardsMod.validateSchoolName('中山中学校', nakayamaNames).valid,
+    true,
+    '姓と一致する実在校名「中山中学校」は誤爆せず許可されること'
+  );
+
+  // 1-c. 『名』と実在校名被り例外（正式語尾なら名含有例外で許可、語尾なし・フルネーム完全一致はブロック）
+  assert.equal(
+    guardsMod.validateSchoolName('岡山市立操南中学校', { parentName: '岡山 操南' }).valid,
+    true,
+    '正式学校語尾で終わる場合は名含有の例外として許可されること'
+  );
+  for (const blockedFirstMatch of ['操南', '操南テスト']) {
+    const res = guardsMod.validateSchoolName(blockedFirstMatch, { parentName: '岡山 操南' });
+    assert.equal(res.valid, false);
+    assert.equal(res.code, 'matches_person_name');
+  }
+  const exactFullMatch = guardsMod.validateSchoolName('岡山操南中学校', { parentName: '岡山 操南中学校' });
+  assert.equal(exactFullMatch.valid, false, 'フルネーム完全一致は語尾に関わらずブロックされること');
+  assert.equal(exactFullMatch.code, 'matches_person_name');
+
+  // 2. ガード②：先頭校名ありの末尾「中学生」「小学生」自動正規化 ＆ 単独語ブロック（実例890行目）
+  const normJhs = guardsMod.validateSchoolName('京山中学生', { studentName: '杉原 百南' });
+  assert.equal(normJhs.valid, true);
+  assert.equal(normJhs.normalized, '京山中学校');
+
+  const normElem = guardsMod.validateSchoolName('大元小学生', { studentName: '杉原 百南' });
+  assert.equal(normElem.valid, true);
+  assert.equal(normElem.normalized, '大元小学校');
+
+  for (const solo of ['中学生', '小学生']) {
+    const res = guardsMod.validateSchoolName(solo, names);
+    assert.equal(res.valid, false, `単独語「${solo}」はブロックされること`);
+    assert.equal(res.code, 'incomplete_school_name');
   }
 
-  // 3. 正式な学校名の許可
+  // 3. ガード③：学校キーワード欠落（2〜5文字）はブロック、学校キーワード含む略称・6文字以上自由入力は許可
+  for (const missingKw of ['操山', '京山', '新設テスト', '山田太郎']) {
+    const res = guardsMod.validateSchoolName(missingKw, { studentName: '佐藤 健', parentName: '佐藤 陽子' });
+    assert.equal(res.valid, false, `${missingKw} は missing_school_keyword でブロックされること`);
+    assert.equal(res.code, 'missing_school_keyword');
+  }
+  for (const allowedInput of ['操山中', '操山中学校', '大元小', 'さくらフリースクール', '海外インターナショナル', 'Sannomiya']) {
+    const res = guardsMod.validateSchoolName(allowedInput, { studentName: '佐藤 健', parentName: '佐藤 陽子' });
+    assert.equal(res.valid, true, `${allowedInput} は許可されること`);
+  }
+
+  // 4. 正式な学校名の許可
   for (const okSchool of [
     '岡山市立操山中学校',
     '奈義町立奈義中学校',
@@ -1067,11 +1119,12 @@ test('form-guards.ts & create-checkout-session.ts: 在籍校名オートフィ�
     assert.equal(res.valid, true, `${okSchool} は許可されること`);
   }
 
-  // 4. create-checkout-session.ts エンドポイント検証（空欄・人名一致は HTTP 400、略称等の自由入力は HTTP 200）
+  // 5. create-checkout-session.ts エンドポイント検証（3重ガード拒否は HTTP 400、正規化・キーワード付略称・正式校名は HTTP 200）
   const originalFetch = globalThis.fetch;
   try {
     let stripeCalled = 0;
-    globalThis.fetch = async (url) => {
+    const capturedSessionBodies = [];
+    globalThis.fetch = async (url, init) => {
       const u = String(url);
       if (u.includes('turnstile/v0/siteverify')) {
         return new Response(JSON.stringify({ success: true }), { status: 200 });
@@ -1082,17 +1135,18 @@ test('form-guards.ts & create-checkout-session.ts: 在籍校名オートフィ�
       }
       if (u === 'https://api.stripe.com/v1/checkout/sessions') {
         stripeCalled++;
+        capturedSessionBodies.push(String(init?.body || ''));
         return new Response(JSON.stringify({ id: 'cs_guard_ok', url: 'https://checkout.stripe.com/test/cs_guard_ok' }), { status: 200 });
       }
       throw new Error(`Unexpected fetch: ${u}`);
     };
 
-    const makeReq = (schoolName, parentName = '岡山 久美') =>
+    const makeReq = (schoolName, parentName = '岡山 久美', studentName = '岡山 太郎') =>
       new Request('https://okayama-moshi.com/api/create-checkout-session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          student_name: '岡山 太郎',
+          student_name: studentName,
           student_kana: 'オカヤマ タロウ',
           grade: '中学3年生',
           school_name: schoolName,
@@ -1128,14 +1182,49 @@ test('form-guards.ts & create-checkout-session.ts: 在籍校名オートフィ�
     assert.equal(jsonNameMatch.success, false);
     assert.equal(jsonNameMatch.code, 'matches_person_name');
     assert.equal(jsonNameMatch.message, '在籍校欄にお名前が入力されています。在籍されている小・中学校名をご入力ください。');
-    assert.equal(stripeCalled, 0, '空欄・人名一致では Stripe API を呼ばないこと');
 
-    // 学校キーワードを含まない略称・自由入力「操山」で送信 -> 200 許可
-    const resFreeInput = await checkoutMod.onRequestPost({
+    // フルネーム部分文字列「山裕貴」（保護者「中山 裕貴」）で送信 -> 400 + Stripe API 未呼出
+    const resPartialMatch = await checkoutMod.onRequestPost({
+      request: makeReq('山裕貴', '中山 裕貴', '中山 絢菜'),
+      env: { STRIPE_SECRET_KEY: 'test-stripe-secret', TURNSTILE_SECRET_KEY: 'test-turnstile-secret' },
+    });
+    assert.equal(resPartialMatch.status, 400);
+    assert.equal((await resPartialMatch.json()).code, 'matches_person_name');
+
+    // 単独「中学生」 -> 400 (incomplete_school_name)
+    const resIncomplete = await checkoutMod.onRequestPost({
+      request: makeReq('中学生', '岡山 幸代'),
+      env: { STRIPE_SECRET_KEY: 'test-stripe-secret', TURNSTILE_SECRET_KEY: 'test-turnstile-secret' },
+    });
+    assert.equal(resIncomplete.status, 400);
+    assert.equal((await resIncomplete.json()).code, 'incomplete_school_name');
+
+    // 学校キーワード欠落「操山」 -> 400 (missing_school_keyword)
+    const resMissingKw = await checkoutMod.onRequestPost({
       request: makeReq('操山', '岡山 幸代'),
       env: { STRIPE_SECRET_KEY: 'test-stripe-secret', TURNSTILE_SECRET_KEY: 'test-turnstile-secret' },
     });
-    assert.equal(resFreeInput.status, 200);
+    assert.equal(resMissingKw.status, 400);
+    assert.equal((await resMissingKw.json()).code, 'missing_school_keyword');
+    assert.equal(stripeCalled, 0, '各種不正校名では Stripe API を呼ばないこと');
+
+    // 末尾「中学生」（「京山中学生」）-> 200 かつ Stripe metadata が「京山中学校」へ正規化保存されること
+    const resNormalized = await checkoutMod.onRequestPost({
+      request: makeReq('京山中学生', '杉原 太郎', '杉原 百南'),
+      env: { STRIPE_SECRET_KEY: 'test-stripe-secret', TURNSTILE_SECRET_KEY: 'test-turnstile-secret' },
+    });
+    assert.equal(resNormalized.status, 200);
+    const normalizedParams = new URLSearchParams(capturedSessionBodies[capturedSessionBodies.length - 1]);
+    assert.equal(normalizedParams.get('metadata[school_name]'), '京山中学校');
+    assert.equal(normalizedParams.get('metadata[school]'), '京山中学校');
+    assert.equal(normalizedParams.get('metadata[student_school]'), '京山中学校');
+
+    // 学校キーワードを含む略称「操山中」-> 200 許可
+    const resAbbrevOk = await checkoutMod.onRequestPost({
+      request: makeReq('操山中', '岡山 幸代'),
+      env: { STRIPE_SECRET_KEY: 'test-stripe-secret', TURNSTILE_SECRET_KEY: 'test-turnstile-secret' },
+    });
+    assert.equal(resAbbrevOk.status, 200);
 
     // 正式名称「美咲町立柵原学園」-> 200 許可
     const resValid = await checkoutMod.onRequestPost({

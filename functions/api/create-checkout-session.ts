@@ -2,7 +2,7 @@ import { Env, readEnv } from "../_shared/env";
 import { jsonResponse } from "../_shared/http";
 import { verifyTurnstile } from "../_shared/turnstile";
 import { formatExamLabel, detectExamType, normalizeVenueShortName, normalizeIssueShortName } from "../_shared/exam";
-import { validateSchoolName, cleanAddressLine1 } from "../_shared/form-guards";
+import { normalizeSchoolName, validateSchoolName, cleanAddressLine1 } from "../_shared/form-guards";
 
 /** 国内電話番号（例: 090-1234-5678）を E.164 形式（+819012345678）へ変換する。変換できない場合は空文字。 */
 const toE164JP = (raw: string): string => {
@@ -134,12 +134,12 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     const studentName = String(body.student_name || body.client_reference_id || existingMeta.student_name || "").trim();
     const studentKana = String(body.student_kana || body.student_kana_name || body.kana || existingMeta.student_kana || existingMeta.kana || "").trim();
     const grade = String(body.grade || body.student_grade_label || body.student_grade || existingMeta.grade || existingMeta.student_grade || "").trim();
-    const schoolName = String(body.school_name || body.student_school || body.school || existingMeta.school_name || existingMeta.school || "").trim();
+    const rawSchoolName = String(body.school_name || body.student_school || body.school || existingMeta.school_name || existingMeta.school || "").trim();
     const parentName = String(body.parent_name || body.guardian_name || existingMeta.parent_name || "").trim();
     const parentKana = String(body.parent_kana || existingMeta.parent_kana || "").trim();
 
-    // 3-0. 在籍小中学校名のサーバーサイドバリデーション（空欄およびオートフィル誤爆による人名一致をブロック、自由入力は許容）
-    const schoolValidation = validateSchoolName(schoolName, {
+    // 3-0. 在籍小中学校名のサーバーサイド3重バリデーション＆語尾自動正規化（ADR-021）
+    const schoolValidation = validateSchoolName(rawSchoolName, {
       studentName,
       studentLastName: typeof body.student_last_name === "string" ? body.student_last_name : undefined,
       studentFirstName: typeof body.student_first_name === "string" ? body.student_first_name : undefined,
@@ -154,7 +154,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       parentKanaFirstName: typeof body.parent_kana_first_name === "string" ? body.parent_kana_first_name : undefined,
     });
     if (!schoolValidation.valid) {
-      console.warn("[functions/api/create-checkout-session] School name rejected:", schoolValidation.code, schoolName);
+      console.warn("[functions/api/create-checkout-session] School name rejected:", schoolValidation.code, rawSchoolName);
       return jsonResponse(
         {
           success: false,
@@ -164,6 +164,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         400
       );
     }
+    const schoolName = schoolValidation.normalized || normalizeSchoolName(rawSchoolName);
     const venueName =
       normalizeVenueShortName(
         String(

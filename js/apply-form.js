@@ -1942,23 +1942,40 @@
     ];
     let lastValidSchoolName = '';
 
+    const FORMAL_SCHOOL_SUFFIX_RE = /(?:中学校|小学校|学園|義務教育学校|中等教育学校|特別支援学校|支援学校|高等学校|高校)$/;
+    const SCHOOL_KEYWORD_RE = /[中小校高附]|学園|義務|教育|支援|学院|学舎|スクール|school|academy|elem|junior|high/i;
+
     function toKatakanaText(str) {
       return String(str || '').replace(/[\u3041-\u3096]/g, ch => String.fromCharCode(ch.charCodeAt(0) + 0x60));
     }
 
-    function getCurrentPersonNameTokens() {
-      const tokens = new Set();
-      const addToken = (raw) => {
+    function normalizeSchoolNameValue(raw) {
+      const trimmed = String(raw || '').trim();
+      if (!trimmed) return '';
+      const compact = normalizeCompactText(trimmed);
+      if (compact === '中学生' || compact === '小学生') {
+        return trimmed;
+      }
+      return trimmed.replace(/中学生$/, '中学校').replace(/小学生$/, '小学校');
+    }
+
+    function getCurrentPersonNameSets() {
+      const exactTokens = new Set();
+      const fullNameTokens = new Set();
+      const firstNameTokens = new Set();
+
+      const addToSet = (set, raw, minLen = 1) => {
         const compact = normalizeCompactText(raw);
-        if (!compact) return;
-        tokens.add(compact);
-        tokens.add(toKatakanaText(compact));
+        if (!compact || compact.length < minLen) return;
+        set.add(compact);
+        set.add(toKatakanaText(compact));
       };
+
       for (const id of PERSON_NAME_FIELD_IDS) {
         const val = document.getElementById(id)?.value || '';
-        addToken(val);
+        addToSet(exactTokens, val, 1);
         const parts = String(val).trim().split(/[\s\u3000]+/).filter(Boolean);
-        for (const p of parts) addToken(p);
+        for (const p of parts) addToSet(exactTokens, p, 1);
       }
       const pairs = [
         ['studentLastName', 'studentFirstName'],
@@ -1969,29 +1986,75 @@
       for (const [lId, fId] of pairs) {
         const lVal = document.getElementById(lId)?.value || '';
         const fVal = document.getElementById(fId)?.value || '';
-        if (lVal || fVal) addToken(`${lVal}${fVal}`);
+        if (lVal || fVal) addToSet(exactTokens, `${lVal}${fVal}`, 1);
+        if (String(lVal).trim() && String(fVal).trim()) {
+          addToSet(fullNameTokens, `${lVal}${fVal}`, 3);
+        }
+        if (String(fVal).trim()) {
+          addToSet(firstNameTokens, fVal, 2);
+        }
       }
-      return tokens;
+      return { exactTokens, fullNameTokens, firstNameTokens };
     }
 
     function validateSchoolNameValue(rawSchool) {
-      const compact = normalizeCompactText(rawSchool);
-      if (!compact) {
+      if (!normalizeCompactText(rawSchool)) {
         return {
           valid: false,
           code: 'empty',
           message: '在籍小中学校名を入力してください。'
         };
       }
-      const personTokens = getCurrentPersonNameTokens();
-      if (personTokens.has(compact) || personTokens.has(toKatakanaText(compact))) {
+      const normalized = normalizeSchoolNameValue(rawSchool);
+      const compact = normalizeCompactText(normalized);
+      const compactKana = toKatakanaText(compact);
+
+      const { exactTokens, fullNameTokens, firstNameTokens } = getCurrentPersonNameSets();
+      const isExactMatch = exactTokens.has(compact) || exactTokens.has(compactKana);
+      let isFullNamePartialMatch = false;
+      if (!isExactMatch && compact.length >= 3) {
+        for (const fn of fullNameTokens) {
+          if (fn.includes(compact) || fn.includes(compactKana)) {
+            isFullNamePartialMatch = true;
+            break;
+          }
+        }
+      }
+      let hasFirstNameMatch = false;
+      if (!isExactMatch && !isFullNamePartialMatch && !FORMAL_SCHOOL_SUFFIX_RE.test(compact)) {
+        for (const first of firstNameTokens) {
+          if (compact.includes(first) || compactKana.includes(first)) {
+            hasFirstNameMatch = true;
+            break;
+          }
+        }
+      }
+
+      if (isExactMatch || isFullNamePartialMatch || hasFirstNameMatch) {
         return {
           valid: false,
           code: 'matches_person_name',
           message: '在籍校欄にお名前が入力されています。在籍されている小・中学校名をご入力ください。'
         };
       }
-      return { valid: true };
+
+      if (compact === '中学生' || compact === '小学生') {
+        return {
+          valid: false,
+          code: 'incomplete_school_name',
+          message: '学校名が入力されていません。「〇〇中学校」「〇〇小学校」のように学校名をご入力ください。'
+        };
+      }
+
+      if (compact.length >= 2 && compact.length <= 5 && !SCHOOL_KEYWORD_RE.test(compact)) {
+        return {
+          valid: false,
+          code: 'missing_school_keyword',
+          message: '学校名（「〇〇中学校」「〇〇小学校」「〇〇学園」など）を正しくご入力ください。'
+        };
+      }
+
+      return { valid: true, normalized };
     }
 
     function setSchoolInlineMessage(message, isError = true) {
@@ -2028,9 +2091,12 @@
       const currentVal = schoolInput.value.trim();
       if (!currentVal) return false;
 
-      const compact = normalizeCompactText(currentVal);
-      const personTokens = getCurrentPersonNameTokens();
-      if (!personTokens.has(compact) && !personTokens.has(toKatakanaText(compact))) {
+      const validation = validateSchoolNameValue(currentVal);
+      if (validation.valid || validation.code !== 'matches_person_name') {
+        if (validation.valid && validation.normalized && validation.normalized !== currentVal) {
+          schoolInput.value = validation.normalized;
+          lastValidSchoolName = validation.normalized;
+        }
         return false;
       }
 
@@ -2093,11 +2159,15 @@
             clearSchoolInlineMessage();
             return;
           }
-          const res = validateSchoolNameValue(val);
+          const normalized = normalizeSchoolNameValue(val);
+          if (normalized && normalized !== val) {
+            schoolInput.value = normalized;
+          }
+          const res = validateSchoolNameValue(normalized);
           if (!res.valid) {
             setSchoolInlineMessage(res.message, true);
           } else {
-            lastValidSchoolName = val;
+            lastValidSchoolName = normalized;
             clearSchoolInlineMessage();
           }
         }, 150);
@@ -2271,7 +2341,8 @@
         if (typeof window.localStorage === 'undefined') return;
         const selectedGender = document.querySelector('input[name="gender"]:checked')?.value || '';
         const rawSchoolVal = document.getElementById('currentSchool')?.value.trim() || '';
-        const safeSchoolVal = validateSchoolNameValue(rawSchoolVal).valid ? rawSchoolVal : '';
+        const schoolCheck = validateSchoolNameValue(rawSchoolVal);
+        const safeSchoolVal = schoolCheck.valid ? (schoolCheck.normalized || rawSchoolVal) : '';
         const profileData = {
           student_last_name: document.getElementById('studentLastName')?.value.trim() || '',
           student_first_name: document.getElementById('studentFirstName')?.value.trim() || '',
@@ -2394,9 +2465,11 @@
         applyValue('parentKanaLastName', data.parent_kana_last_name);
         applyValue('parentKanaFirstName', data.parent_kana_first_name);
         // 氏名・フリガナを先に反映した上で、在籍校の誤保存データをガードして復元
-        if (data.current_school && validateSchoolNameValue(data.current_school).valid) {
-          applyValue('currentSchool', data.current_school);
-          lastValidSchoolName = String(data.current_school).trim();
+        const restoredSchoolCheck = data.current_school ? validateSchoolNameValue(data.current_school) : null;
+        if (restoredSchoolCheck?.valid) {
+          const cleanRestoredSchool = restoredSchoolCheck.normalized || String(data.current_school).trim();
+          applyValue('currentSchool', cleanRestoredSchool);
+          lastValidSchoolName = cleanRestoredSchool;
         }
         applyValue('parentEmail', data.parent_email);
         if (data.parent_email) {
@@ -2648,7 +2721,12 @@
       const studentKanaLastName = document.getElementById('studentKanaLastName')?.value.trim();
       const studentKanaFirstName = document.getElementById('studentKanaFirstName')?.value.trim();
       const gender = form.querySelector('input[name="gender"]:checked')?.value || null;
-      const currentSchool = document.getElementById('currentSchool')?.value.trim();
+      const schoolInputElem = document.getElementById('currentSchool');
+      const rawCurrentSchool = schoolInputElem?.value.trim() || '';
+      const currentSchool = normalizeSchoolNameValue(rawCurrentSchool);
+      if (schoolInputElem && currentSchool && currentSchool !== rawCurrentSchool) {
+        schoolInputElem.value = currentSchool;
+      }
       const parentLastName = document.getElementById('parentLastName')?.value.trim();
       const parentFirstName = document.getElementById('parentFirstName')?.value.trim();
       const parentKanaLastName = document.getElementById('parentKanaLastName')?.value.trim();

@@ -67,6 +67,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://okayama-moshi.com/news/okayama-highschoolexam_tokubetsu_1/</loc>
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://okayama-moshi.com/news/20260914-1/</loc>
     <lastmod>2026-11-01</lastmod>
     <changefreq>monthly</changefreq>

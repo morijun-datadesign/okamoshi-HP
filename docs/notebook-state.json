@@ -1,8 +1,8 @@
 {
   "schemaVersion": "1.0",
   "displayName": "[本番運用] 岡山県統一模擬試験（okayama-moshi）",
-  "notebookId": "notebooks/3d8c79dc-3bb7-4074-be99-2022a9d21554",
-  "notebook_id": "notebooks/3d8c79dc-3bb7-4074-be99-2022a9d21554",
+  "notebookId": "notebooks/bc8a36d8-bdf2-4dd9-9793-dc471a24a644",
+  "notebook_id": "notebooks/bc8a36d8-bdf2-4dd9-9793-dc471a24a644",
   "availableMcpTools": [
     "create_notebook",
     "get_notebook",
@@ -13,87 +13,87 @@
     "list_sources"
   ],
   "syncMethod": "zero_contradiction_rotate+create_source",
-  "lastSyncAt": "2026-11-27T06:21:26.111Z",
+  "lastSyncAt": "2026-11-29T00:06:43.675Z",
   "sources": {
     "00_ACTIVE_MASTER_SPEC.md": {
       "title": "00_ACTIVE_MASTER_SPEC.md",
-      "sourceName": "notebooks/3d8c79dc-3bb7-4074-be99-2022a9d21554/sources/55ea6b26-4628-48ea-a6ff-fea1abd839f5",
-      "sourceId": "55ea6b26-4628-48ea-a6ff-fea1abd839f5",
+      "sourceName": "notebooks/bc8a36d8-bdf2-4dd9-9793-dc471a24a644/sources/3cad21ef-de5a-4321-b11e-53d6b3bbee47",
+      "sourceId": "3cad21ef-de5a-4321-b11e-53d6b3bbee47",
       "state": "ACTIVE",
-      "bytes": 53235,
-      "sha256": "8e9e8a69c40037bb580b6286581ae3d2b6931e79ac28c64f194b9133e5f9d599",
+      "bytes": 55933,
+      "sha256": "d194b200e18bc95d037e4a276346c002b7881044dbcda2a8a617a91f75ad5920",
       "url": null,
-      "createTime": "2026-11-27T06:20:50.724478Z"
+      "createTime": "2026-11-29T00:06:05.204349Z"
     },
     "01_Phase0_市場競合ディープリサーチ.md": {
       "title": "01_Phase0_市場競合ディープリサーチ.md",
-      "sourceName": "notebooks/3d8c79dc-3bb7-4074-be99-2022a9d21554/sources/1f506b5d-9d86-4e84-af86-1bab41e25691",
-      "sourceId": "1f506b5d-9d86-4e84-af86-1bab41e25691",
+      "sourceName": "notebooks/bc8a36d8-bdf2-4dd9-9793-dc471a24a644/sources/e5ac2523-1469-4ea6-aef6-5049115de072",
+      "sourceId": "e5ac2523-1469-4ea6-aef6-5049115de072",
       "state": "ACTIVE",
       "bytes": 4933,
       "sha256": "c3507eabd861b91d8a1db0105cb4849bbec4abae76847eeed7bd0d022875f803",
       "url": null,
-      "createTime": "2026-11-27T06:20:55.589265Z"
+      "createTime": "2026-11-29T00:06:09.797260Z"
     },
     "02_Stage1_現行サイト技術診断_SWOT_AISAS.md": {
       "title": "02_Stage1_現行サイト技術診断_SWOT_AISAS.md",
-      "sourceName": "notebooks/3d8c79dc-3bb7-4074-be99-2022a9d21554/sources/360c9523-dae5-4942-b84d-3c893672cebd",
-      "sourceId": "360c9523-dae5-4942-b84d-3c893672cebd",
+      "sourceName": "notebooks/bc8a36d8-bdf2-4dd9-9793-dc471a24a644/sources/d0b9e9c8-6067-4397-aa95-db57ef59e241",
+      "sourceId": "d0b9e9c8-6067-4397-aa95-db57ef59e241",
       "state": "ACTIVE",
       "bytes": 11005,
       "sha256": "e5f345d3a2cf7cd7cd8e86b6d7a227bd4067d241017ec8ab0a29d2190294540c",
       "url": null,
-      "createTime": "2026-11-27T06:20:59.931333Z"
+      "createTime": "2026-11-29T00:06:14.283169Z"
     },
     "03_確定サイト設計書_デザインDNA_光学プロファイル.md": {
       "title": "03_確定サイト設計書_デザインDNA_光学プロファイル.md",
-      "sourceName": "notebooks/3d8c79dc-3bb7-4074-be99-2022a9d21554/sources/404d6385-aa64-4e42-868c-b988d2c4eac0",
-      "sourceId": "404d6385-aa64-4e42-868c-b988d2c4eac0",
+      "sourceName": "notebooks/bc8a36d8-bdf2-4dd9-9793-dc471a24a644/sources/5637e10e-2ecc-40b1-893c-7def1ac23c2e",
+      "sourceId": "5637e10e-2ecc-40b1-893c-7def1ac23c2e",
       "state": "ACTIVE",
       "bytes": 14171,
       "sha256": "30fe03f7ce0c5e6a6f2a213c19d38e2d0e0a75fed2a9e684043446dececc0526",
       "url": null,
-      "createTime": "2026-11-27T06:21:04.234426Z"
+      "createTime": "2026-11-29T00:06:18.846091Z"
     },
     "04_画像スロット台帳_生成プロンプト一覧.md": {
       "title": "04_画像スロット台帳_生成プロンプト一覧.md",
-      "sourceName": "notebooks/3d8c79dc-3bb7-4074-be99-2022a9d21554/sources/900a80b5-8ebc-4e25-b0f9-7a9d88c0421c",
-      "sourceId": "900a80b5-8ebc-4e25-b0f9-7a9d88c0421c",
+      "sourceName": "notebooks/bc8a36d8-bdf2-4dd9-9793-dc471a24a644/sources/316321b9-9bba-4f6f-8913-884fad174465",
+      "sourceId": "316321b9-9bba-4f6f-8913-884fad174465",
       "state": "ACTIVE",
       "bytes": 8219,
       "sha256": "21b5c2a48be42f5359ae0881cbe326e692344886d7de749336ec90319993e8f6",
       "url": null,
-      "createTime": "2026-11-27T06:21:08.579008Z"
+      "createTime": "2026-11-29T00:06:23.910519Z"
     },
     "05_最終品質監査_本番URL_提案書サマリー.md": {
       "title": "05_最終品質監査_本番URL_提案書サマリー.md",
-      "sourceName": "notebooks/3d8c79dc-3bb7-4074-be99-2022a9d21554/sources/b638937b-ffd1-46ec-aa60-ca05165536db",
-      "sourceId": "b638937b-ffd1-46ec-aa60-ca05165536db",
+      "sourceName": "notebooks/bc8a36d8-bdf2-4dd9-9793-dc471a24a644/sources/8769b047-2b6f-4788-bffd-d779e94509ab",
+      "sourceId": "8769b047-2b6f-4788-bffd-d779e94509ab",
       "state": "ACTIVE",
-      "bytes": 11192,
-      "sha256": "21a314ed3eb239d2498f5b5fa4ddd9e2eaed3415ca0b9e49fe3301be5374e1ff",
+      "bytes": 11240,
+      "sha256": "42f6b5defae6de0be777e02ba87a572072ee8e24b02986524a00248b81734b87",
       "url": null,
-      "createTime": "2026-11-27T06:21:13.184038Z"
+      "createTime": "2026-11-29T00:06:27.704600Z"
     },
     "06_実装コードバンドル_FullStack_HTML_JS_Functions.md": {
       "title": "06_実装コードバンドル_FullStack_HTML_JS_Functions.md",
-      "sourceName": "notebooks/3d8c79dc-3bb7-4074-be99-2022a9d21554/sources/5feb468d-22d1-4154-98aa-555c30e84bd0",
-      "sourceId": "5feb468d-22d1-4154-98aa-555c30e84bd0",
+      "sourceName": "notebooks/bc8a36d8-bdf2-4dd9-9793-dc471a24a644/sources/97994a69-dad6-420c-93b4-ec5e471f2077",
+      "sourceId": "97994a69-dad6-420c-93b4-ec5e471f2077",
       "state": "ACTIVE",
-      "bytes": 945333,
-      "sha256": "f9b424c92af1346c43ffa08239fc86a689bf03a08533abe7421a970cfb7f4f61",
+      "bytes": 944773,
+      "sha256": "18a5e6c6e389ed48fb43f1a99979ae2c83ac0a83f58d353b014ef7a55fb73486",
       "url": null,
-      "createTime": "2026-11-27T06:21:20.721450Z"
+      "createTime": "2026-11-29T00:06:35.183075Z"
     },
     "WEB_okayama-moshi.com": {
       "title": "WEB_okayama-moshi.com",
-      "sourceName": "notebooks/3d8c79dc-3bb7-4074-be99-2022a9d21554/sources/d67cd383-5fc6-49ec-9c40-632d0a2ea56b",
-      "sourceId": "d67cd383-5fc6-49ec-9c40-632d0a2ea56b",
+      "sourceName": "notebooks/bc8a36d8-bdf2-4dd9-9793-dc471a24a644/sources/5ffb6b70-1c2b-45d5-85b4-51e88bb7beba",
+      "sourceId": "5ffb6b70-1c2b-45d5-85b4-51e88bb7beba",
       "state": "ACTIVE",
       "bytes": 0,
       "sha256": "72082e66ab1293800697c7b711884753f66a94a2f62fcacd804a659bac2ed316",
       "url": "https://okayama-moshi.com/",
-      "createTime": "2026-11-27T06:21:22.389601Z"
+      "createTime": "2026-11-29T00:06:36.604377Z"
     }
   },
   "webUrls": [

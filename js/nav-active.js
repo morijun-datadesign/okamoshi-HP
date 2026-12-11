@@ -52,18 +52,43 @@
     return path;
   }
 
-  function resolveActiveNavKey(pathname) {
+  function normalizeHash(hash) {
+    return String(hash || "").replace(/^#/, "").trim().toLowerCase();
+  }
+
+  function resolveActiveNavKey(pathname, hash) {
     var path = normalizePathname(pathname);
     if (/^\/(?:exam|exams|schedule)(?:\/|\.html|$)/.test(path)) return "exam";
     if (/^\/(?:news|detail|blog|blog-detail)(?:\/|\.html|$)/.test(path)) return "news";
     if (/^\/schools(?:\/|\.html|$)/.test(path)) return "schools";
     if (/^\/(?:contact|faq|inquiry)(?:\/|\.html|$)/.test(path)) return "contact";
+    if (/^\/(?:index\.html|lp(?:\/(?:index\.html)?)?)?$/.test(path)) {
+      var h = normalizeHash(hash);
+      if (
+        h === "features" ||
+        h === "about" ||
+        h === "schedule-entry" ||
+        h === "schedule-selector" ||
+        h === "schedule" ||
+        h === "next-exam"
+      ) {
+        return "exam";
+      }
+    }
     return null;
   }
 
   function resolveMobileActiveKey(pathname, search, hash, activeKey, overrideMobileKey) {
     if (overrideMobileKey === null) return null;
     if (typeof overrideMobileKey === "string" && overrideMobileKey) return overrideMobileKey;
+    if (activeKey === "exam") {
+      var eh = normalizeHash(hash);
+      if (eh === "features" || eh === "about") return "exam-features";
+      if (eh === "schedule-entry" || eh === "schedule-selector" || eh === "schedule" || eh === "next-exam") {
+        return "exam-schedule";
+      }
+      return null;
+    }
     if (activeKey === "news") return "news";
     if (activeKey === "schools") return "schools";
     if (activeKey === "contact") {
@@ -180,7 +205,7 @@
     var pathname = window.location ? window.location.pathname : "/";
     var search = window.location ? window.location.search : "";
     var hash = window.location ? window.location.hash : "";
-    var activeKey = resolveActiveNavKey(pathname);
+    var activeKey = resolveActiveNavKey(pathname, hash);
     var activeMobileKey = resolveMobileActiveKey(pathname, search, hash, activeKey, overrideMobileKey);
 
     syncPcNavigation(activeKey);
@@ -199,6 +224,10 @@
   }
 
   window.addEventListener("popstate", function () {
+    syncActiveNavigation();
+  });
+
+  window.addEventListener("hashchange", function () {
     syncActiveNavigation();
   });
 })();

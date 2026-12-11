@@ -161,6 +161,9 @@
         try {
           history.pushState(null, "", "#" + effectiveId);
         } catch (e) {}
+        if (typeof window.syncActiveNavigation === "function") {
+          window.syncActiveNavigation();
+        }
       }
     } else {
       window.location.href = "/index.html#" + effectiveId;

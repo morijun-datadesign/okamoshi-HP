@@ -964,6 +964,14 @@
             </div>
           </div>
 
+          <!-- ②-b アナウンス帯（スプレッドシート「模試基本情報」E列連動・空欄時は非表示） -->
+          <div id="card-announcement" class="hidden mb-4 rounded-lg border border-[#ead6c0] border-l-4 border-l-amber-600 bg-[#fbf2e7] px-3.5 py-2.5 sm:px-4 sm:py-3 shadow-2xs" role="status" aria-live="polite">
+            <div class="flex items-start gap-2.5">
+              <span id="card-announcement-icon" class="shrink-0 flex items-center" aria-hidden="true"></span>
+              <p id="card-announcement-text" class="text-xs sm:text-sm font-medium text-[#5c3d1e] leading-relaxed whitespace-pre-line break-words min-w-0 flex-1"></p>
+            </div>
+          </div>
+
           <!-- ③ 基本情報バー/ブロック（受験料 ＋ お申し込み締切） -->
           <div class="bg-slate-50 border border-slate-200/90 rounded-xl p-3.5 sm:p-4 mb-6 shadow-2xs space-y-2.5 sm:space-y-2">
             <!-- 受験料 -->
@@ -3015,6 +3023,9 @@ ${returnMethodNote}
           cardDeadline.classList.remove('text-slate-600', 'text-slate-400');
           cardDeadline.classList.add('text-slate-900');
         }
+      }
+      if (typeof renderAnnouncementBanner === 'function') {
+        renderAnnouncementBanner(r.announcement, { gradeCode: currentGrade, monthNum: r.monthNum });
       }
       renderScopeList(r.scopeList);
       renderScheduleList(r.venuesList);

@@ -221,7 +221,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
           s.issue_name,
           String(s.title || "岡山県統一模擬試験").trim(),
           s.catch_copy ? String(s.catch_copy).trim() : null,
-          s.announcement ? String(s.announcement).trim() : null,
+          s.announcement ? String(s.announcement).replace(/^[\s\u3000]+|[\s\u3000]+$/g, "") || null : null,
           feeNum,
           s.fee_note ? String(s.fee_note).trim() : "会場・自宅共通",
           s.subjects_note ? String(s.subjects_note).trim() : null,

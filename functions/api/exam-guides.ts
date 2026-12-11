@@ -340,7 +340,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
         monthName: s.issue_name,
         title: s.title,
         catchCopy: s.catch_copy || "",
-        announcement: s.announcement || "",
+        announcement: s.announcement ? String(s.announcement).replace(/^[\s\u3000]+|[\s\u3000]+$/g, "") : "",
         fee: s.fee,
         feeNote: s.fee_note || "会場・自宅共通",
         subjectsNote: s.subjects_note || "",
@@ -388,8 +388,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
         status: 200,
         headers: {
           "Content-Type": "application/json; charset=utf-8",
-          // CDNエッジキャッシュ 300秒 + stale-while-revalidate 24時間
-          "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=86400",
+          // 降雪中止等の緊急アナウンスを GAS 同期直後に即時反映するためブラウザ／中間キャッシュを無効化
+          "Cache-Control": "no-cache",
           "X-Content-Type-Options": "nosniff",
         },
       }

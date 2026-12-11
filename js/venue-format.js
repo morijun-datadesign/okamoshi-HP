@@ -50,36 +50,35 @@
     return normalized;
   }
 
+  const URGENT_TAG_RE = /[【\[\［\{\｛][\s\u3000]*(?:重要|緊急)[\s\u3000]*[】\]\］\}\｝]/;
+  const LEADING_URGENT_TAG_RE = /^(?:[【\[\［\{\｛][\s\u3000]*(?:重要|緊急)[\s\u3000]*[】\]\］\}\｝][\s\u3000]*)+/;
+
   function isUrgentAnnouncement(text) {
     if (!text) return false;
-    return text.indexOf('【緊急】') !== -1 || text.indexOf('【重要】') !== -1;
+    return URGENT_TAG_RE.test(text);
   }
 
   function resolvePreviewAnnouncement(raw, gradeCode, monthNum) {
-    const actual = normalizeAnnouncementText(raw);
-    if (actual) return actual;
-
     try {
       const host = (global.location && global.location.hostname ? global.location.hostname : '').toLowerCase();
       const isPreviewHost = host === 'localhost' || host === '127.0.0.1' || host.endsWith('.pages.dev');
-      if (!isPreviewHost || !global.location || !global.location.search) return '';
+      if (isPreviewHost && global.location && global.location.search) {
+        const mode = new URLSearchParams(global.location.search).get('preview_announcement');
+        const month = Number(monthNum);
+        const isJunior = gradeCode === 'c3' || gradeCode === 'c2' || gradeCode === 'c1';
 
-      const mode = new URLSearchParams(global.location.search).get('preview_announcement');
-      if (!mode) return '';
-
-      const month = Number(monthNum);
-      const isJunior = gradeCode === 'c3' || gradeCode === 'c2' || gradeCode === 'c1';
-
-      if (mode === 'normal' && isJunior && month === 12) {
-        return '12月号のお申し込み\nコンビニ決済は12/11(金)まで\nクレジットカード決済は12/14(月)まで\nです。';
-      }
-      if (mode === 'urgent' && ((isJunior && month === 12) || (gradeCode === 'p6' && month === 10))) {
-        return '【重要】1/10(日) 会場実施のお知らせ\n降雪により次のようにいたします。\n津山会場 実施いたしません。\n岡山会場、倉敷会場は予定通り実施いたします。\nお気をつけてご来場ください。';
+        if (mode === 'normal' && isJunior && month === 12) {
+          return '12月号のお申し込み\nコンビニ決済は12/11(金)まで\nクレジットカード決済は12/14(月)まで\nです。';
+        }
+        if (mode === 'urgent' && ((isJunior && month === 12) || (gradeCode === 'p6' && month === 10))) {
+          return '【重要】1/10(日) 会場実施のお知らせ\n降雪により次のようにいたします。\n津山会場 実施いたしません。\n岡山会場、倉敷会場は予定通り実施いたします。\nお気をつけてご来場ください。';
+        }
       }
     } catch (_) {
       /* noop */
     }
-    return '';
+
+    return normalizeAnnouncementText(raw);
   }
 
   function renderAnnouncementBanner(rawText, options) {
@@ -109,18 +108,19 @@
     const urgent = isUrgentAnnouncement(text);
     const lines = text.split('\n');
     const firstLine = (lines[0] || '').trim();
-    const restLines = lines.slice(1).join('\n').replace(/^\n+/, '');
+    let restLines = lines.slice(1).join('\n').replace(/^\n+/, '');
 
-    let badgeLabel = 'お知らせ';
-    if (urgent) {
-      badgeLabel = text.indexOf('【緊急】') !== -1 ? '緊急' : '重要';
-    }
+    const badgeLabel = urgent ? '重要' : 'お知らせ';
 
     let displayTitle = firstLine;
     if (urgent) {
-      const stripped = firstLine.replace(/^(?:【重要】|【緊急】)[\s\u3000]*/, '');
+      const stripped = firstLine.replace(LEADING_URGENT_TAG_RE, '').trim();
       if (stripped) {
         displayTitle = stripped;
+      } else if (restLines) {
+        const restParts = restLines.split('\n');
+        displayTitle = (restParts[0] || '').trim();
+        restLines = restParts.slice(1).join('\n').replace(/^\n+/, '');
       }
     }
 

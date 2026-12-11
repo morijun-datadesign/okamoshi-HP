@@ -1238,8 +1238,8 @@
       </a>
       <nav class="hidden lg:flex items-center gap-5 xl:gap-8 text-base" data-active-classes="text-primary font-bold border-b-2 border-primary">
         <div class="relative inline-block text-left" id="nav-next-exam-container">
-          <button type="button" id="nav-next-exam-btn" onclick="toggleNextExamDropdown(event)" aria-expanded="false" aria-haspopup="true" class="transition-colors py-1 text-primary font-bold border-b-2 border-primary whitespace-nowrap inline-flex items-center gap-1 cursor-pointer focus:outline-none text-base">
-            <span class="font-semibold">模試のご案内</span>
+          <button type="button" id="nav-next-exam-btn" data-nav-item="exam" onclick="toggleNextExamDropdown(event)" aria-expanded="false" aria-haspopup="true" class="transition-colors py-1 text-on-surface-variant hover:text-primary font-semibold whitespace-nowrap inline-flex items-center gap-1 cursor-pointer focus:outline-none text-base">
+            <span>模試のご案内</span>
             <span id="nav-next-exam-chevron" class="material-symbols-outlined text-lg transition-transform duration-200 transform">expand_more</span>
           </button>
           <div id="nav-next-exam-dropdown" class="hidden absolute left-0 top-full mt-2 w-52 rounded-lg bg-white border border-slate-100 shadow-lg p-2 z-50 transition-all duration-200">
@@ -1255,12 +1255,12 @@
             </div>
           </div>
         </div>
-        <a class="text-base font-semibold text-on-surface-variant hover:text-primary transition-colors py-1 whitespace-nowrap" data-path="news" href="/news.html">お知らせ・受験情報</a>
-        <a class="text-base font-semibold text-on-surface-variant hover:text-primary transition-colors py-1 whitespace-nowrap" data-path="partner-schools" href="/schools.html">実施塾一覧</a>
+        <a class="text-base font-bold text-primary border-b-2 border-primary transition-colors py-1 whitespace-nowrap" data-nav-item="news" data-path="news" href="/news.html" aria-current="page">お知らせ・受験情報</a>
+        <a class="text-base font-semibold text-on-surface-variant hover:text-primary transition-colors py-1 whitespace-nowrap" data-nav-item="schools" data-path="partner-schools" href="/schools.html">実施塾一覧</a>
       </nav>
       <div class="flex items-center shrink-0">
         <div class="relative group inline-block text-left hidden lg:block mr-4 xl:mr-6 pl-3 xl:pl-5 border-l border-outline-variant/40" id="nav-contact-container">
-          <button type="button" id="nav-contact-btn" onclick="toggleContactDropdown(event)" aria-expanded="false" aria-haspopup="true" class="transition-colors py-1 text-on-surface-variant hover:text-primary font-semibold text-base whitespace-nowrap inline-flex items-center gap-1 cursor-pointer focus:outline-none">
+          <button type="button" id="nav-contact-btn" data-nav-item="contact" onclick="toggleContactDropdown(event)" aria-expanded="false" aria-haspopup="true" class="transition-colors py-1 text-on-surface-variant hover:text-primary font-semibold text-base whitespace-nowrap inline-flex items-center gap-1 cursor-pointer focus:outline-none">
             <span>お問い合わせ</span>
             <span id="nav-contact-chevron" class="material-symbols-outlined text-lg transition-transform duration-200 transform group-hover:rotate-180">expand_more</span>
           </button>
@@ -1306,7 +1306,7 @@
       <div id="mobile-menu-scroll" class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pt-1 pb-32">
         <!-- 【グループ1】模試のご案内 -->
         <div class="space-y-2 pb-4 mb-4 border-b border-surface-container/70">
-          <div class="px-1 text-sm font-bold text-on-surface-variant tracking-wider">模試のご案内</div>
+          <div class="px-1 text-sm font-bold text-on-surface-variant tracking-wider" data-mobile-nav-group="exam">模試のご案内</div>
           <div class="space-y-2">
             <!-- 初めての方へ -->
             <a href="/index.html#features" onclick="closeMobileMenu()" class="flex items-center justify-between px-4 py-3.5 rounded-lg border border-surface-container bg-surface-container-lowest hover:bg-surface-container-low font-bold text-base text-on-surface shadow-xs transition-colors">
@@ -1325,13 +1325,13 @@
         <!-- 【グループ2】お知らせ・実施塾一覧（独立メニュー） -->
         <div class="space-y-2 mb-6">
           <!-- お知らせ・受験情報 -->
-          <a href="/news.html" onclick="closeMobileMenu()" class="flex items-center justify-between px-4 py-3.5 rounded-lg border border-surface-container bg-surface-container-lowest hover:bg-surface-container-low font-bold text-base text-on-surface shadow-xs transition-colors">
+          <a href="/news.html" data-mobile-nav-item="news" onclick="closeMobileMenu()" class="flex items-center justify-between px-4 py-3.5 rounded-lg border border-primary bg-emerald-50 font-bold text-base text-primary shadow-xs transition-colors" aria-current="page">
             <span>お知らせ・受験情報</span>
-            <span class="material-symbols-outlined text-base text-on-surface-variant">arrow_forward</span>
+            <span class="material-symbols-outlined text-base text-primary">arrow_forward</span>
           </a>
 
           <!-- 実施塾一覧 -->
-          <a href="/schools.html" onclick="closeMobileMenu()" class="flex items-center justify-between px-4 py-3.5 rounded-lg border border-surface-container bg-surface-container-lowest hover:bg-surface-container-low font-bold text-base text-on-surface shadow-xs transition-colors">
+          <a href="/schools.html" data-mobile-nav-item="schools" onclick="closeMobileMenu()" class="flex items-center justify-between px-4 py-3.5 rounded-lg border border-surface-container bg-surface-container-lowest hover:bg-surface-container-low font-bold text-base text-on-surface shadow-xs transition-colors">
             <span>実施塾一覧</span>
             <span class="material-symbols-outlined text-base text-on-surface-variant">arrow_forward</span>
           </a>
@@ -1339,16 +1339,16 @@
 
         <!-- 【グループ3】お問い合わせ -->
         <div class="space-y-2">
-          <div class="px-1 text-sm font-bold text-on-surface-variant tracking-wider">お問い合わせ</div>
+          <div class="px-1 text-sm font-bold text-on-surface-variant tracking-wider" data-mobile-nav-group="contact">お問い合わせ</div>
           <div class="space-y-2">
             <!-- 塾・学校関係者様 -->
-            <a href="/contact/organization" onclick="closeMobileMenu()" class="flex items-center justify-between px-4 py-3.5 rounded-lg border border-surface-container bg-surface-container-lowest hover:bg-surface-container-low font-bold text-base text-on-surface shadow-xs transition-colors">
+            <a href="/contact/organization" data-mobile-nav-item="contact-organization" onclick="closeMobileMenu()" class="flex items-center justify-between px-4 py-3.5 rounded-lg border border-surface-container bg-surface-container-lowest hover:bg-surface-container-low font-bold text-base text-on-surface shadow-xs transition-colors">
               <span>塾・学校関係者様</span>
               <span class="material-symbols-outlined text-base text-on-surface-variant">arrow_forward</span>
             </a>
 
             <!-- 個人申込の方 -->
-            <a href="/contact/individual" onclick="closeMobileMenu()" class="flex items-center justify-between px-4 py-3.5 rounded-lg border border-surface-container bg-surface-container-lowest hover:bg-surface-container-low font-bold text-base text-on-surface shadow-xs transition-colors">
+            <a href="/contact/individual" data-mobile-nav-item="contact-individual" onclick="closeMobileMenu()" class="flex items-center justify-between px-4 py-3.5 rounded-lg border border-surface-container bg-surface-container-lowest hover:bg-surface-container-low font-bold text-base text-on-surface shadow-xs transition-colors">
               <span>個人申込の方</span>
               <span class="material-symbols-outlined text-base text-on-surface-variant">arrow_forward</span>
             </a>
@@ -3217,5 +3217,6 @@
 </script>
 <script defer src="/js/floating-cta.js"></script>
 <script defer src="/js/sidebar-exam-widget.js"></script>
+<script defer src="/js/nav-active.js"></script>
 </body>
 </html>

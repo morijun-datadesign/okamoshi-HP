@@ -144,13 +144,13 @@
         </div>
       </a>
       <nav class="hidden lg:flex items-center gap-5 xl:gap-8 text-base">
-        <a class="text-base font-semibold text-on-surface-variant hover:text-primary transition-colors py-1 whitespace-nowrap" href="/index.html">模試のご案内</a>
-        <a class="text-base font-semibold text-on-surface-variant hover:text-primary transition-colors py-1 whitespace-nowrap" href="/news.html">お知らせ・受験情報</a>
-        <a class="text-base font-semibold text-on-surface-variant hover:text-primary transition-colors py-1 whitespace-nowrap" href="/schools.html">実施塾一覧</a>
+        <a class="text-base font-semibold text-on-surface-variant hover:text-primary transition-colors py-1 whitespace-nowrap" data-nav-item="exam" href="/index.html">模試のご案内</a>
+        <a class="text-base font-semibold text-on-surface-variant hover:text-primary transition-colors py-1 whitespace-nowrap" data-nav-item="news" href="/news.html">お知らせ・受験情報</a>
+        <a class="text-base font-semibold text-on-surface-variant hover:text-primary transition-colors py-1 whitespace-nowrap" data-nav-item="schools" href="/schools.html">実施塾一覧</a>
       </nav>
       <div class="flex items-center shrink-0">
         <div class="hidden lg:block mr-4 xl:mr-6 pl-3 xl:pl-5 border-l border-outline-variant/40">
-          <a href="/contact" class="transition-colors py-1 text-primary font-bold border-b-2 border-primary text-base whitespace-nowrap inline-flex items-center gap-1">
+          <a href="/contact" data-nav-item="contact" aria-current="page" class="transition-colors py-1 text-primary font-bold border-b-2 border-primary text-base whitespace-nowrap inline-flex items-center gap-1">
             <span>お問い合わせ</span>
           </a>
         </div>
@@ -180,23 +180,23 @@
         <span>トップページ</span>
         <span class="material-symbols-outlined text-outline">chevron_right</span>
       </a>
-      <a href="/news.html" onclick="closeMobileMenu()" class="flex items-center justify-between px-4 py-3.5 rounded-lg border border-surface-container bg-surface-container-lowest font-bold text-base text-on-surface shadow-xs">
+      <a href="/news.html" data-mobile-nav-item="news" onclick="closeMobileMenu()" class="flex items-center justify-between px-4 py-3.5 rounded-lg border border-surface-container bg-surface-container-lowest font-bold text-base text-on-surface shadow-xs">
         <span>お知らせ・受験情報</span>
         <span class="material-symbols-outlined text-outline">chevron_right</span>
       </a>
-      <a href="/schools.html" onclick="closeMobileMenu()" class="flex items-center justify-between px-4 py-3.5 rounded-lg border border-surface-container bg-surface-container-lowest font-bold text-base text-on-surface shadow-xs">
+      <a href="/schools.html" data-mobile-nav-item="schools" onclick="closeMobileMenu()" class="flex items-center justify-between px-4 py-3.5 rounded-lg border border-surface-container bg-surface-container-lowest font-bold text-base text-on-surface shadow-xs">
         <span>実施塾一覧</span>
         <span class="material-symbols-outlined text-outline">chevron_right</span>
       </a>
       <div class="pt-2 border-t border-slate-200">
-        <p class="text-xs font-bold text-slate-500 mb-2 px-1">お問い合わせ</p>
-        <button type="button" onclick="switchTab('organization'); closeMobileMenu();" class="w-full flex items-center justify-between px-4 py-3 rounded-lg border border-slate-200 bg-white font-bold text-sm text-primary mb-2 text-left">
+        <p class="text-xs font-bold text-primary mb-2 px-1" data-mobile-nav-group="contact">お問い合わせ</p>
+        <button type="button" data-mobile-nav-item="contact-organization" onclick="switchTab('organization'); closeMobileMenu();" class="w-full flex items-center justify-between px-4 py-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-bold text-sm text-slate-800 mb-2 text-left transition-colors">
           <span>塾・学校関係者様</span>
-          <span class="material-symbols-outlined text-sm">arrow_forward</span>
+          <span class="material-symbols-outlined text-sm text-on-surface-variant">arrow_forward</span>
         </button>
-        <button type="button" onclick="switchTab('individual'); closeMobileMenu();" class="w-full flex items-center justify-between px-4 py-3 rounded-lg border border-slate-200 bg-white font-bold text-sm text-primary text-left">
+        <button type="button" data-mobile-nav-item="contact-individual" onclick="switchTab('individual'); closeMobileMenu();" class="w-full flex items-center justify-between px-4 py-3 rounded-lg border border-primary bg-emerald-50 font-bold text-sm text-primary text-left transition-colors" aria-current="page">
           <span>個人申込の方</span>
-          <span class="material-symbols-outlined text-sm">arrow_forward</span>
+          <span class="material-symbols-outlined text-sm text-primary">arrow_forward</span>
         </button>
       </div>
     </div>
@@ -662,6 +662,7 @@
 
   <script defer src="/js/contact-config.js"></script>
   <script defer src="/js/header.js"></script>
+  <script defer src="/js/nav-active.js"></script>
 
   <script>
     function switchTab(type, updateUrl) {
@@ -702,6 +703,9 @@
         if (updateUrl && window.history && window.history.replaceState) {
           window.history.replaceState(null, '', '/contact?type=individual');
         }
+      }
+      if (typeof window.syncActiveNavigation === 'function') {
+        window.syncActiveNavigation((type === 'organization' || type === 'org') ? 'contact-organization' : 'contact-individual');
       }
     }
     function initTabFromUrl() {
